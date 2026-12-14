@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pembagi Paket Sembako</title>
+<meta name="claude:search" content="Kalkulator pembagi paket sembako berbasis PBB dan algoritma Euclidean. Pengguna mengisi nama, jumlah, dan satuan tiap barang, lalu halaman menampilkan jumlah paket terbanyak tanpa sisa, isi tiap paket, pilihan jumlah paket lain, dan langkah Euclidean. Tampilan krem dengan kotak bergaris tebal. Mirip kalkulator FPB atau GCD.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;700&family=JetBrains+Mono&display=swap">
+<style>
+:root{--bg:#F6EBDD;--card:#FFFDF8;--ink:#2B2118;--muted:#6A5B4B;--green:#1F4D45;--headtext:#FFF8EA;--amber:#F2B544;--line:#2B2118;--inbg:#fff;--mbg:#1E2A28;--mfg:#E6F0EA;--chip:#EFE3CF;--err:#A32D2D;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B1611;--card:#2A231B;--ink:#F3E9DA;--muted:#BDAE9B;--green:#2A5F54;--line:#8C7B66;--inbg:#1F1A14;--chip:#3A3126;--err:#F09595}}
+:root[data-theme="dark"]{--bg:#1B1611;--card:#2A231B;--ink:#F3E9DA;--muted:#BDAE9B;--green:#2A5F54;--line:#8C7B66;--inbg:#1F1A14;--chip:#3A3126;--err:#F09595}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 'Nunito',system-ui,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:18px}
+.head{background:var(--green);color:var(--headtext);border:2px solid var(--line);border-radius:22px;box-shadow:4px 4px 0 var(--line);padding:22px 24px;text-align:center}
+.head h1{margin:0;font:700 clamp(24px,5vw,32px)/1.2 'Baloo 2',sans-serif}
+.head p{margin:6px 0 0;font-size:14px;opacity:.85}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;box-shadow:4px 4px 0 var(--line);padding:18px}
+.pill{display:inline-block;background:var(--amber);color:#2B2118;border:2px solid var(--line);border-radius:999px;padding:3px 16px;font:700 17px/1.3 'Baloo 2',sans-serif;margin:0 0 12px}
+.row{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:8px;margin-bottom:8px}
+input{width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--inbg);border:2px solid var(--line);border-radius:10px;padding:8px 10px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+button{font:700 15px/1.2 'Nunito',sans-serif;color:var(--ink);background:var(--chip);border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.go{background:var(--amber);color:#2B2118;box-shadow:3px 3px 0 var(--line)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.err{color:var(--err);font-weight:700;margin:10px 0 0}
+.hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+.big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big b{font:700 48px/1 'Baloo 2',sans-serif;color:var(--green)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .big b{color:var(--amber)}}
+:root[data-theme="dark"] .big b{color:var(--amber)}
+h2{font:700 18px/1.3 'Baloo 2',sans-serif;margin:18px 0 6px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button[aria-pressed="true"]{background:var(--amber);color:#2B2118}
+pre{margin:0;background:var(--mbg);color:var(--mfg);border-radius:10px;padding:12px;font:400 13px/1.6 'JetBrains Mono',monospace;overflow-x:auto}
+.scroll{overflow-x:auto}
+@media (max-width:520px){.row{grid-template-columns:1fr 1fr}.row .x{grid-column:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="head"><h1>Pembagi Paket Sembako</h1><p>Penerapan Algoritma Euclidean (PBB) · Matematika Diskrit</p></header>
+
+<section class="card">
+<div class="pill">Data Barang</div>
+<p class="hint">Isi nama, jumlah (bilangan bulat), dan satuan tiap barang. Jika ada desimal, ubah ke satuan lebih kecil, misalnya 2,5 kg menjadi 2500 gram.</p>
+<div id="rows"></div>
+<div class="bar"><button type="button" id="add">+ Tambah barang</button><button type="button" id="go" class="go">Hitung paket</button></div>
+<p class="err" id="err" role="alert" hidden></p>
+</section>
+
+<section class="card" id="out" hidden>
+<div class="pill">Hasil</div>
+<div class="big"><span>Paket terbanyak tanpa sisa:</span><b id="d"></b><span>paket</span></div>
+<p class="hint" id="note"></p>
+<h2>Isi tiap paket</h2>
+<p style="margin:0 0 6px">Jika dibagi menjadi <b id="kk"></b> paket:</p>
+<div class="scroll"><table><thead><tr><th>Barang</th><th>Isi per paket</th></tr></thead><tbody id="tb"></tbody></table></div>
+<h2>Jumlah paket lain yang juga membagi rata</h2>
+<p class="hint">Semuanya faktor dari PBB. Pilih salah satu untuk melihat isinya.</p>
+<div class="chips" id="chips"></div>
+<h2>Langkah Euclidean</h2>
+<pre id="steps"></pre>
+</section>
+
+<section class="card">
+<div class="pill">Cara Kerja</div>
+<p style="margin:0 0 8px">Agar tidak ada sisa, jumlah paket harus membagi habis jumlah semua barang. Bilangan terbesar yang bisa itu adalah PBB.</p>
+<p style="margin:0">PBB dicari dengan algoritma Euclidean: m = nq + r, lalu PBB(m, n) = PBB(n, r), diulang sampai sisa 0. Sisa terakhir sebelum 0 adalah PBB. Untuk lebih dari dua barang, PBB dihitung berpasangan secara berurutan.</p>
+</section>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const rowsEl = $('#rows');
+let state = null;
+
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function sync(){
+  const n = rowsEl.children.length;
+  rowsEl.querySelectorAll('.x').forEach(b => b.disabled = n <= 2);
+}
+function addRow(nama='', jumlah='', satuan=''){
+  const d = document.createElement('div');
+  d.className = 'row';
+  d.innerHTML = '<input class="nm" placeholder="Nama barang" aria-label="Nama barang" value="'+esc(nama)+'">' +
+    '<input class="jm" inputmode="numeric" placeholder="Jumlah" aria-label="Jumlah" value="'+esc(jumlah)+'">' +
+    '<input class="st" placeholder="Satuan" aria-label="Satuan" value="'+esc(satuan)+'">' +
+    '<button type="button" class="x" aria-label="Hapus barang">✕</button>';
+  d.querySelector('.x').onclick = () => { d.remove(); sync(); };
+  rowsEl.appendChild(d);
+  sync();
+}
+
+function euclid(a, b){
+  let m = Math.max(a, b), n = Math.min(a, b);
+  const st = [];
+  while (n !== 0){
+    const q = Math.floor(m / n), r = m % n;
+    st.push('  ' + m + ' = ' + n + ' × ' + q + ' + ' + r);
+    m = n; n = r;
+  }
+  return {d: m, st};
+}
+
+function faktor(n){
+  const lo = [], hi = [];
+  for (let k = 1; k * k <= n; k++){
+    if (n % k === 0){ lo.push(k); if (k !== n / k) hi.push(n / k); }
+  }
+  return lo.concat(hi.reverse());
+}
+
+function showPaket(k){
+  $('#kk').textContent = k;
+  $('#tb').innerHTML = state.items.map(it =>
+    '<tr><td>'+esc(it.nama)+'</td><td>'+(it.jumlah / k)+' '+esc(it.satuan)+'</td></tr>').join('');
+  document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.k === k)));
+}
+
+function hitung(){
+  const err = $('#err');
+  const items = [];
+  const bad = [];
+  [...rowsEl.children].forEach((r, i) => {
+    const nama = r.querySelector('.nm').value.trim() || ('Barang ' + (i + 1));
+    const satuan = r.querySelector('.st').value.trim() || 'unit';
+    const raw = r.querySelector('.jm').value.trim();
+    if (!/^\d+$/.test(raw) || +raw < 1 || +raw > 1e12) bad.push(nama);
+    else items.push({nama, satuan, jumlah: +raw});
+  });
+  if (bad.length){
+    err.hidden = false;
+    err.textContent = 'Jumlah harus bilangan bulat lebih dari 0 (tanpa desimal). Periksa: ' + bad.join(', ') + '.';
+    return;
+  }
+  err.hidden = true;
+
+  let d = items[0].jumlah;
+  const lines = [];
+  for (let i = 1; i < items.length; i++){
+    const v = items[i].jumlah;
+    const e = euclid(d, v);
+    lines.push('PBB(' + d + ', ' + v + '):');
+    lines.push(...e.st);
+    lines.push('  -> PBB(' + d + ', ' + v + ') = ' + e.d, '');
+    d = e.d;
+  }
+  state = {items, d};
+  $('#d').textContent = d;
+  $('#note').textContent = d === 1
+    ? 'PBB = 1, jadi barang hanya bisa dijadikan 1 paket agar tanpa sisa.'
+    : 'PBB seluruh barang = ' + d + ', sehingga paket terbanyak tanpa sisa adalah ' + d + ' paket.';
+  $('#steps').textContent = lines.join('\n').trim();
+
+  const fs = faktor(d);
+  const shown = fs.slice(0, 60);
+  $('#chips').innerHTML = shown.map(k => '<button type="button" data-k="'+k+'" aria-pressed="false">'+k+' paket</button>').join('') +
+    (fs.length > shown.length ? '<span class="hint">… dan ' + (fs.length - shown.length) + ' pilihan lain</span>' : '');
+  document.querySelectorAll('#chips button').forEach(b => b.onclick = () => showPaket(+b.dataset.k));
+  $('#out').hidden = false;
+  showPaket(d);
+  $('#out').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+$('#add').onclick = () => addRow();
+$('#go').onclick = hitung;
+addRow('Beras', '120', 'kg');
+addRow('Minyak', '80', 'liter');
+addRow('Gula', '60', 'kg');
+</script>
+</body>
+</html>
